@@ -50,6 +50,7 @@ class BluetoothService extends EventEmitter {
     this._deviceSignalParser = null;
     this._cachedDeviceStates = new Map(); // address → { connected, paired, name }
     this._deviceDebounceTimers = new Map(); // address → timeoutId
+    this._connectInFlight = new Set(); // addresses with an orchestrator-initiated connect running
   }
 
   /**
@@ -323,7 +324,12 @@ class BluetoothService extends EventEmitter {
 
       // Auto-connect — for speakers, pair without connect is useless
       try {
-        await this._execFile('bluetoothctl', ['connect', address]);
+        this._connectInFlight.add(address);
+        try {
+          await this._execFile('bluetoothctl', ['connect', address]);
+        } finally {
+          this._connectInFlight.delete(address);
+        }
         // Best-effort: verify A2DP profile was selected
         await this._verifyA2DPProfile(address);
         logger.info('Device auto-connected after pair', { address, name });
@@ -352,7 +358,12 @@ class BluetoothService extends EventEmitter {
     this._validateMAC(address);
 
     logger.info('Connecting to device', { address });
-    await this._execFile('bluetoothctl', ['connect', address]);
+    this._connectInFlight.add(address);
+    try {
+      await this._execFile('bluetoothctl', ['connect', address]);
+    } finally {
+      this._connectInFlight.delete(address);
+    }
     const name = await this._getDeviceName(address);
 
     // Best-effort: verify A2DP profile was selected by WirePlumber
@@ -475,6 +486,7 @@ class BluetoothService extends EventEmitter {
     this.removeAllListeners();
     this._discoveredAddresses = new Set();
     this._cachedDeviceStates = new Map();
+    this._connectInFlight = new Set();
     registry.report('bluetooth', 'down', 'Reset');
   }
 
@@ -604,6 +616,10 @@ class BluetoothService extends EventEmitter {
       const eventType = properties.Connected ? 'device:connected' : 'device:disconnected';
       this.emit(eventType, { address, name });
       logger.info(`BlueZ monitor: ${eventType}`, { address, name });
+
+      if (properties.Connected && cached.paired && !this._connectInFlight.has(address)) {
+        this._completeInboundLink(address, name);
+      }
     }
 
     if ('Paired' in properties && properties.Paired !== cached.paired) {
@@ -618,6 +634,64 @@ class BluetoothService extends EventEmitter {
     if (changed) {
       cached.name = name;
       this._cachedDeviceStates.set(address, cached);
+    }
+  }
+
+  /**
+   * Complete the audio profiles on a link the DEVICE opened (speaker
+   * self-reconnect after power-on / link loss).
+   *
+   * The orchestrator is the A2DP SOURCE, and the source is responsible for
+   * opening the stream. Nothing else does it on an inbound BR/EDR link: BlueZ
+   * never initiates profiles for incoming connections, and PipeWire's
+   * bluez5.auto-connect only runs once at WirePlumber start-up. Left alone, the
+   * W-KING X10 SDP-searches for HFP AG, gets nothing, and the idle link is
+   * dropped by the kernel ~9 s later (2026-09-20 show). Device1.Connect on the
+   * already-linked device connects the missing profiles in ~200 ms.
+   *
+   * Best effort: failures are logged, never thrown. Orchestrator-initiated
+   * connects are excluded via _connectInFlight (their Connected=true signal is
+   * the link we are already completing).
+   * @private
+   */
+  async _completeInboundLink(address, name) {
+    this._connectInFlight.add(address);
+    try {
+      if (await this._hasPipeWireSink(address)) {
+        logger.info('Inbound link already carries audio profiles — nothing to do', { address, name });
+        return;
+      }
+      logger.info('Inbound link from paired device — completing audio profiles', { address, name });
+      try {
+        await this._execFile('bluetoothctl', ['connect', address]);
+      } catch (err) {
+        // BlueZ refuses Connect on a device whose profiles are already up
+        // (org.bluez.Error.AlreadyConnected). If the sink is there now, the
+        // remote side finished on its own — that is success, not a failure.
+        if (await this._hasPipeWireSink(address)) {
+          logger.info('Inbound link completed by the remote side', { address, name });
+          return;
+        }
+        logger.warn('Inbound link completion failed', { address, name, error: err.message });
+        return;
+      }
+      await this._verifyA2DPProfile(address);
+      logger.info('Inbound link completed — audio profiles connected', { address, name });
+    } finally {
+      this._connectInFlight.delete(address);
+    }
+  }
+
+  /**
+   * Does PipeWire currently expose a sink for this device (bluez_output.<MAC>.*)?
+   * @private
+   */
+  async _hasPipeWireSink(address) {
+    try {
+      const sinks = await this._execFile('pactl', ['list', 'sinks', 'short']);
+      return sinks.includes(`bluez_output.${address.replace(/:/g, '_')}`);
+    } catch {
+      return false;
     }
   }
 

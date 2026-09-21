@@ -1542,4 +1542,178 @@ describe('BluetoothService', () => {
       jest.advanceTimersByTime(1000);
     });
   });
+
+  // ── Inbound link completion (speaker self-reconnect) ──
+  //
+  // 2026-09-20 incident: a paired speaker (W-KING X10) that reconnects on its
+  // own only SDP-searches the Pi for HFP AG and then waits for the A2DP SOURCE
+  // to open the stream. BlueZ never initiates profiles on inbound BR/EDR links
+  // and PipeWire's bluez5.auto-connect runs only at WirePlumber start-up, so the
+  // bare link idled and the kernel dropped it after ~9 s. The orchestrator is
+  // the A2DP source here: it must complete the profiles itself.
+  describe('inbound link completion', () => {
+    const MAC = 'AA:BB:CC:DD:EE:FF';
+
+    function createMockSpawnProc() {
+      const proc = new EventEmitter();
+      proc.stdout = new EventEmitter();
+      proc.stderr = new EventEmitter();
+      proc.kill = jest.fn();
+      proc.pid = 99999;
+      return proc;
+    }
+
+    function feedConnected(mockProc, mac, value) {
+      const devPath = mac.replace(/:/g, '_');
+      const lines = [
+        `signal time=1234567890.123 sender=:1.5 -> destination=(null destination) serial=42 path=/org/bluez/hci0/dev_${devPath}; interface=org.freedesktop.DBus.Properties; member=PropertiesChanged`,
+        `   string "org.bluez.Device1"`,
+        `   array [`,
+        `      dict entry(`,
+        `         string "Connected"`,
+        `         variant             boolean ${value}`,
+        `      )`,
+        `   ]`,
+        `   array [`,
+        `   ]`,
+        `signal time=1234567891.000 sender=:1.5 -> destination=(null destination) serial=43 path=/other; interface=org.freedesktop.DBus.Properties; member=PropertiesChanged`,
+      ];
+      for (const line of lines) mockProc.stdout.emit('data', Buffer.from(line + '\n'));
+    }
+
+    function connectCalls() {
+      return execFile.mock.calls.filter(c => c[0] === 'bluetoothctl' && c[1][0] === 'connect');
+    }
+
+    afterEach(() => { jest.useRealTimers(); });
+
+    it('runs bluetoothctl connect when a PAIRED device connects on its own and has no sink yet', async () => {
+      jest.useFakeTimers();
+      const mockProc = createMockSpawnProc();
+      spawn.mockReturnValue(mockProc);
+      execFile.mockImplementation((cmd, args, opts, cb) => {
+        if (cmd === 'pactl') return cb(null, '64\talsa_output.hdmi\tPipeWire\n', '');
+        cb(null, 'Connection successful\n', '');
+      });
+      bluetoothService._cachedDeviceStates = new Map([[MAC, { connected: false, paired: true, name: 'W-KING X10' }]]);
+
+      bluetoothService.startDeviceMonitor();
+      feedConnected(mockProc, MAC, 'true');
+      jest.advanceTimersByTime(1000);
+      await Promise.resolve(); await Promise.resolve();
+
+      expect(connectCalls()).toHaveLength(1);
+      expect(connectCalls()[0][1]).toEqual(['connect', MAC]);
+    });
+
+    it('does NOT run bluetoothctl connect when the device already has a PipeWire sink', async () => {
+      jest.useFakeTimers();
+      const mockProc = createMockSpawnProc();
+      spawn.mockReturnValue(mockProc);
+      execFile.mockImplementation((cmd, args, opts, cb) => {
+        if (cmd === 'pactl') return cb(null, '68\tbluez_output.AA_BB_CC_DD_EE_FF.1\tPipeWire\n', '');
+        cb(null, 'Connection successful\n', '');
+      });
+      bluetoothService._cachedDeviceStates = new Map([[MAC, { connected: false, paired: true, name: 'W-KING X10' }]]);
+
+      bluetoothService.startDeviceMonitor();
+      feedConnected(mockProc, MAC, 'true');
+      jest.advanceTimersByTime(1000);
+      await Promise.resolve(); await Promise.resolve();
+
+      expect(connectCalls()).toHaveLength(0);
+    });
+
+    it('treats a refused connect as success when the sink appeared meanwhile (AlreadyConnected)', async () => {
+      jest.useFakeTimers();
+      const mockProc = createMockSpawnProc();
+      spawn.mockReturnValue(mockProc);
+      let pactlCalls = 0;
+      execFile.mockImplementation((cmd, args, opts, cb) => {
+        if (cmd === 'pactl') { pactlCalls++; return cb(null, pactlCalls === 1 ? '' : '68\tbluez_output.AA_BB_CC_DD_EE_FF.1\tPipeWire\n', ''); }
+        cb(new Error('Command failed: bluetoothctl connect AA:BB:CC:DD:EE:FF'), '', '');
+      });
+      bluetoothService._cachedDeviceStates = new Map([[MAC, { connected: false, paired: true, name: 'W-KING X10' }]]);
+
+      bluetoothService.startDeviceMonitor();
+      feedConnected(mockProc, MAC, 'true');
+      jest.advanceTimersByTime(1000);
+      for (let i = 0; i < 6; i++) await Promise.resolve();
+
+      expect(connectCalls()).toHaveLength(1);
+      expect(logger.warn).not.toHaveBeenCalledWith(expect.stringMatching(/inbound/i), expect.anything());
+    });
+
+    it('does NOT run bluetoothctl connect for an inbound link from an UNPAIRED device', () => {
+      jest.useFakeTimers();
+      const mockProc = createMockSpawnProc();
+      spawn.mockReturnValue(mockProc);
+      execFile.mockImplementation((cmd, args, opts, cb) => cb(null, '', ''));
+      bluetoothService._cachedDeviceStates = new Map([[MAC, { connected: false, paired: false, name: 'Stranger' }]]);
+
+      bluetoothService.startDeviceMonitor();
+      feedConnected(mockProc, MAC, 'true');
+      jest.advanceTimersByTime(1000);
+
+      expect(connectCalls()).toHaveLength(0);
+    });
+
+    it('does NOT run a second bluetoothctl connect while the orchestrator\'s own connect is in flight', async () => {
+      jest.useFakeTimers();
+      const mockProc = createMockSpawnProc();
+      spawn.mockReturnValue(mockProc);
+      let finishConnect;
+      execFile.mockImplementation((cmd, args, opts, cb) => {
+        if (args[0] === 'connect') { finishConnect = () => cb(null, 'Connection successful\n', ''); return; }
+        if (cmd === 'pactl') return cb(null, '', '');
+        cb(null, 'Device AA:BB:CC:DD:EE:FF (public)\n\tName: W-KING X10\n', '');
+      });
+      bluetoothService._cachedDeviceStates = new Map([[MAC, { connected: false, paired: true, name: 'W-KING X10' }]]);
+      bluetoothService.startDeviceMonitor();
+
+      const p = bluetoothService.connectDevice(MAC);   // orchestrator-initiated
+      feedConnected(mockProc, MAC, 'true');            // BlueZ reports the link WE created
+      jest.advanceTimersByTime(1000);
+
+      expect(connectCalls()).toHaveLength(1);
+      finishConnect();
+      await p;
+    });
+
+    it('does NOT run bluetoothctl connect on a disconnect signal', () => {
+      jest.useFakeTimers();
+      const mockProc = createMockSpawnProc();
+      spawn.mockReturnValue(mockProc);
+      execFile.mockImplementation((cmd, args, opts, cb) => cb(null, '', ''));
+      bluetoothService._cachedDeviceStates = new Map([[MAC, { connected: true, paired: true, name: 'W-KING X10' }]]);
+
+      bluetoothService.startDeviceMonitor();
+      feedConnected(mockProc, MAC, 'false');
+      jest.advanceTimersByTime(1000);
+
+      expect(connectCalls()).toHaveLength(0);
+    });
+
+    it('logs a warning and does not throw when the completion connect fails', async () => {
+      jest.useFakeTimers();
+      const mockProc = createMockSpawnProc();
+      spawn.mockReturnValue(mockProc);
+      execFile.mockImplementation((cmd, args, opts, cb) => {
+        if (cmd === 'pactl') return cb(null, '', '');
+        cb(new Error('Command failed: bluetoothctl connect'), '', '');
+      });
+      bluetoothService._cachedDeviceStates = new Map([[MAC, { connected: false, paired: true, name: 'W-KING X10' }]]);
+
+      bluetoothService.startDeviceMonitor();
+      feedConnected(mockProc, MAC, 'true');
+      jest.advanceTimersByTime(1000);
+      for (let i = 0; i < 6; i++) await Promise.resolve();
+
+      expect(connectCalls()).toHaveLength(1);
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringMatching(/inbound/i),
+        expect.objectContaining({ address: MAC })
+      );
+    });
+  });
 });
