@@ -23,7 +23,7 @@ session until one cutover to green, the spare Pi. No date governs it.
 - Before a piece changes code, tests pin down what that code does
   today.
 - Each piece opens with its detailed design, its own tests and a
-  proper size. The owner approves the size before it is built.
+  proper size. The owner approves the design before it is built.
 - Each piece gives one pull request for each repository it touches.
   The owner merges it.
 - Proposed: today's config tool is kept working as the engine changes.
