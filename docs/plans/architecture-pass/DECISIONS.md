@@ -692,6 +692,40 @@ while, but I used it to set up the lighting and audio cues for ALN".
 
 Recorded 2026-11-20.
 
+**The build changes today's engine, in today's repositories**
+
+The build changes the engine that is on main, piece by piece. Each
+piece ends with a whole engine that plays ALN and passes the
+end-to-end flows. There is no new repository and no second engine built
+beside this one. Blue has its own branch and there is one cutover, so
+main never has to support an old part.
+
+Made 2026-12-22.
+
+History:
+- 2026-11-20. The agent's roadmap drafts (section 7) had the engine's
+  code start in a new repository, as the agent's engineering call. One
+  reason given was that changing today's code needs states that support
+  old and new parts at once. That reason was wrong.
+- 2026-12-22. The agent withdrew it in a fresh review
+  (`2026-12-22-fresh-review.md`). The owner: "I agree with point 1
+  about new repo."
+
+**Green is the spare Pi**
+
+A fact from the owner: "The spare pi is the one we call green. It is not
+actually fully setup with linux and the repo yet."
+
+Recorded 2026-12-22.
+
+**The secrets need no action for now**
+
+The owner: "we don't need to worry about those secrets for now. The
+target footprint is tiny, with the devices those passwords go to being
+in one specific location that is not connected to the internet."
+
+Made 2026-12-22.
+
 **Extension is designed from the kinds of addition, not from one game**
 
 The places in the code for adding a new kind of rule, equipment or

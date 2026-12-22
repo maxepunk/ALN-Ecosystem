@@ -25,13 +25,16 @@ before acting.
   `docs/plans/architecture-pass/DECISIONS.md`. Working log
   (git-ignored):
   `.superpowers/sdd/2026-10-30-architecture-pass/progress.md`.
-- **Newest, 2026-12-22: a fresh review, asked for by the owner.** Read
+- **Newest, 2026-12-22: a fresh review, and three rulings.** Read
   `docs/plans/architecture-pass/2026-12-22-fresh-review.md` before the
-  fourth drafts. It finds the agent's reason for building beside
-  today's engine wrong, two statements in the drafts false (the second
-  game's design; the secrets), and several asks premature. The owner
-  has not answered it. Do not start building or amend `ROADMAP.md`
-  before that.
+  fourth drafts, which it corrects. The owner ruled: the build changes
+  today's engine in today's repositories, with no new repository; the
+  secrets need no action for now, so do not raise them as urgent; the
+  spare Pi is green, and Linux and the repository are not on it yet.
+  The owner asked what sizing the work means. Next: when that is
+  settled, rewrite the roadmap draft short, with the build in today's
+  engine and the second game's verbs as a paper case for the form of a
+  rule. `ROADMAP.md` is still not amended and nothing is being built.
 - **2026-11-20: the owner moved eight items from after
   show-ready into the build.** On reading the third drafts the owner
   asked, word for word: "Let's think about all of the things that are
@@ -575,7 +578,8 @@ platform (`docs/plans/ROADMAP.md` §1).
   automated test setup with real video, audio and lighting services.
   What survived in this session's transcript is in
   `docs/plans/2026-10-30-recovered-review-findings.md`.
-- Green has not been started.
+- Green is the owner's spare Pi. Linux and the repository are not on
+  it yet (owner, 2026-12-22).
 
 ## 3. How the venue runs (owner, 2026-09-12; still true)
 

@@ -49,6 +49,29 @@ drafts of 2026-11-20 are not signed off and are not changed yet.
 7. **Green.** A spare clone computer may already exist. Ask the owner
    whether it is green.
 
-The repository's visibility and its secrets were raised with the owner
-in chat the same day. Ask the owner before relying on what the roadmap
-drafts say about either: they are wrong on it.
+## The owner's answers
+
+Word for word:
+
+> Re: the road ahead: I'm ruling that we don't need to worry about
+> those secrets for now. The target footprint is tiny, with the devices
+> those passwords go to being in one specific location that is not
+> connected to the internet.
+>
+> I agree with point 1 about new repo.
+> The spare pi is the one we call green. It is not actually fully setup
+> with linux and the repo yet.
+>
+> I need you to explain the sizing thing.
+
+What follows:
+
+- Point 1 is decided: the build changes today's engine in today's
+  repositories. No new repository.
+- The secrets need no action now. Do not raise them again as urgent.
+  The agent's reading: the points where the roadmap already changes
+  them stay as they are (when green is set up, and before the first
+  outside person uses the system).
+- The spare Pi is green. Linux and the repository are not on it yet.
+- Sizing (point 3) waits for the owner, who asked what it means.
+- Points 2, 4, 5 and 6 drew no answer.
