@@ -1,5 +1,12 @@
 # The roadmap, revised (fourth draft for the owner, 2026-11-20)
 
+> **Replaced on 2026-12-22** by `2026-12-22-the-roadmap.md`. Sections
+> 6, 8, 9 and 10 are still the place for the way back to blue, the
+> hardware list, the deferred items and the shortcuts. Everything here
+> about a new repository, a separate first version, today's config tool
+> being left broken, and the second game having no design is out of
+> date.
+
 Status: draft. It is the fifth of the five documents the design hands
 over (the program document
 `docs/plans/2026-10-30-architecture-pass.md`, sections 4.2 and 7).

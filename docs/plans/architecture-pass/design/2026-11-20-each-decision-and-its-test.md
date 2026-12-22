@@ -1,5 +1,12 @@
 # Each decision and its test (fourth draft, 2026-11-20)
 
+> **Read with `2026-12-22-the-roadmap.md`.** The last column names the
+> pieces of the draft it replaced. "The first version" is now pieces 3
+> to 6: each takes its own rows when it opens. "A whole game session"
+> is pieces 5 to 7. Test 5.21 passes from piece 4 on, because today's
+> config tool is kept working. Any sentence here that says the second
+> game is not designed is out of date.
+
 Status: draft for the owner. It is the first of the five documents the
 design hands over. The list of the five is in the program document
 (`docs/plans/2026-10-30-architecture-pass.md`, section 4.2) and in
