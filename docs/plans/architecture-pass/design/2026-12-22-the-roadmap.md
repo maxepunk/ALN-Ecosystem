@@ -16,15 +16,18 @@ session until one cutover to green, the spare Pi. No date governs it.
 
 - Today's engine is changed piece by piece, in today's repositories.
   Each piece ends with a whole engine that still plays ALN and passes
-  every end-to-end test.
+  every end-to-end test. Merging to main changes nothing ALN's players
+  or GMs use: blue has its own branch, and the public copies of the GM
+  scanner and the player scanner page stay as they are until the
+  cutover.
 - Before a piece changes code, tests pin down what that code does
   today.
 - Each piece opens with its detailed design, its own tests and a
   proper size. The owner approves the size before it is built.
 - Each piece gives one pull request for each repository it touches.
   The owner merges it.
-- Today's config tool is kept working as the engine changes. Its new
-  pages come after show-ready.
+- Proposed: today's config tool is kept working as the engine changes.
+  Its new pages come after show-ready.
 
 ## What the sizes mean
 
@@ -38,8 +41,8 @@ work already finished. Tests usually add as much again.
 - **Large**: more than that. Like the review and repair of the whole
   system in June, about 8,500 lines in the backend and config tool.
 
-All fifteen pieces together come to about 42,000 lines. From 9 June to
-12 September we changed about 36,000. Our earlier estimates ran low by
+All fifteen pieces together come to about 43,000 lines. From 9 June to
+12 September we changed about 35,000. Our earlier estimates ran low by
 about half, so the real total could be twice as much. Lines of code do
 not show the waiting: several pieces move at the pace of the owner's
 time and of equipment at home and at the venue.
@@ -49,14 +52,15 @@ time and of equipment at home and at the venue.
 ### 1. Bring main up to date and rebuild the test rig
 
 - **Size.** Medium, mostly tests.
-- **What is done.** The three pull requests waiting since September
-  are merged. The test rig is rebuilt: one computer running the real
+- **What is done.** First the public pages are stopped from updating
+  themselves on every merge. Then the three pull requests waiting
+  since September are merged. The test rig is rebuilt: one computer running the real
   video, music, sound and lights programs, with stand-ins for the
   equipment. The faults recorded on blue become tests. Pictures are
   taken of every screen blue has, to compare against later.
 - **What it gives.** A way to check every later piece.
-- **From the owner.** Merging the three pull requests. Merging the GM
-  scanner's also republishes its public standalone page.
+- **From the owner.** Merging the three pull requests, once the agent
+  says the public pages are safe.
 - **Least certain.** How much of the rig can run in the cloud.
 
 ### 2. Design the GM scanner's layout
@@ -65,13 +69,15 @@ time and of equipment at home and at the venue.
 - **What is done.** The whole GM scanner is designed with the owner
   for the middle of a real session, one layer at a time, each approved
   before the next. It covers the game screens, the room's panels, the
-  roster, notes and the accusation, moving money between accounts and
-  advancing a phase.
+  roster, notes and the accusation, moving money between accounts,
+  advancing a phase, and what a GM sees when the backend is gone.
 - **What it gives.** Every screen is then built once.
 - **From the owner.** The most of any piece before the cutover:
-  several conversations.
-- **When.** It can start now, beside pieces 1, 3, 4 and 5. Pieces 7,
-  8, 9 and 12 build to it.
+  several conversations. One open question comes up here: whether
+  paper documents are part of the pack, with "unlocked" recorded
+  during play.
+- **When.** It can start now, beside pieces 1, 3, 4 and 5. Pieces 6,
+  7, 8, 9 and 12 build to it.
 - **Least certain.** How many rounds it takes.
 
 ### 3. The session's record
@@ -82,7 +88,9 @@ time and of equipment at home and at the venue.
   worked out from it. What is wiped between groups, and what may still
   be added after a session ends, follow the owner's decisions.
 - **What it gives.** Nothing that happened in a session is lost. A
-  late scan lands in the session it was made in.
+  late scan lands in the session it was made in. The hardware scanner
+  joins that in piece 11, because its stored scans do not say which
+  session they are from.
 - **From the owner.** Nothing.
 - **Least certain.** Whether the rest of today's code can go on
   reading the session as it does now while the record goes in under
@@ -100,7 +108,9 @@ time and of equipment at home and at the venue.
 - **What it gives.** A designer can make a game that is not ALN.
 - **From the owner.** Reading ALN's rules written the new way, before
   anything is built. The second game's eight verbs are written the
-  same way on paper, as one test of the form.
+  same way on paper, as one test of the form. A few real session
+  reports, to check that ALN's scores stay the same. The Director
+  Console already keeps them.
 - **Least certain.** Whether one way of writing rules fits very
   different games.
 
@@ -112,8 +122,9 @@ time and of equipment at home and at the venue.
   screen that reconnects is updated the same way as one that stayed
   connected. The GM scanner's own lists are replaced by a copy of the
   record. Every device shows a credential and is sent only what the
-  pack allows. A pack can also let a scanned band say which player is
-  acting, which the second game needs.
+  pack allows. Today's hardware scanners are still let in without one
+  until piece 11 gives them theirs. The messages leave room for the
+  second game, where a scanned band says which player is acting.
 - **What it gives.** Every screen agrees. A device with an old pack or
   an old page fixes itself.
 - **From the owner.** How a device is added to a kit.
@@ -154,11 +165,14 @@ time and of equipment at home and at the venue.
   one report of what it is doing and whether it is working. A crashed
   program is restarted a set number of times, then the GM gets a
   button. Music, lights, volumes and the TV come back after a restart.
-  The panels are built to the new layout.
+  The panels are built to the new layout. Each name a pack uses for
+  equipment is tied to the real thing only by the venue's settings.
 - **What it gives.** Panels that show what is really happening. The
   backend's computer powers on into a running system.
-- **From the owner.** Green set up at home with Linux and the engine,
-  with a TV, a speaker and a light, by the time this piece is tested.
+- **From the owner.** Green set up at home by the time this piece is
+  tested, with Linux, the engine and passwords of its own. With it a
+  TV, a speaker, a light, a tablet, a hardware scanner, and a copy of
+  the lighting scenes from blue.
 - **Least certain.** What real equipment does that the test rig cannot
   show.
 
@@ -196,7 +210,9 @@ time and of equipment at home and at the venue.
 - **What it gives.** No cable after the cutover's one flash.
 - **From the owner.** A spare hardware scanner at home. How to keep a
   way back to blue: scanners of the new engine's own, which the agent
-  recommends, or flashing the venue's three each way.
+  recommends, or flashing the venue's three each way. And whether to
+  replace two of the firmware's libraries, whose licence (the GPL)
+  would bind the firmware once it is public.
 - **Least certain.** Updating over the air, which we have only read
   about and never tried on this board.
 
@@ -227,8 +243,7 @@ time and of equipment at home and at the venue.
 - **Size.** Medium.
 - **What is done.** Installing the engine, or going back a version,
   becomes one step each. The guide is rewritten. ALN's pack, settings
-  and Notion sync are completed in the new form. Green gets passwords
-  of its own.
+  and Notion sync are completed in the new form.
 - **What it gives.** Updating a kit no longer needs a list of steps by
   hand.
 - **From the owner.** Checking the list of hardware the engine
@@ -240,7 +255,8 @@ time and of equipment at home and at the venue.
 
 - **Size.** Small in code. The largest for the owner's time.
 - **What is done.** Green passes the hardware checks at home with the
-  finished engine. The scanners are flashed. There is one full
+  finished engine. The scanners are flashed. The public pages are
+  updated. There is one full
   rehearsal at the venue, going back to blue included. The tags are
   rewritten once the owner calls the new engine good.
 - **What it gives.** ALN on the new engine.
@@ -271,9 +287,9 @@ Each of these waits for a reason.
   first of them a designer who did not build the engine can try it.
   The passwords in today's repository are changed before that person
   does, if any are still in use.
-- **More on players' own phones.** Choosing between verbs, actions of
-  two or three taps, and how many phones a kit can carry. ALN does not
-  use them.
+- **More for players' devices, phones and hardware scanners alike.**
+  Choosing between verbs, actions of two or three taps, and how many
+  phones a kit can carry. ALN does not use them.
 - **The second game.** Its design is well along: the loop and eight
   verbs are fixed, and the chart of which categories go together is
   still open. What it needs and the engine lacks is built with it: a
@@ -287,14 +303,15 @@ Each of these waits for a reason.
 
 | When | What |
 |---|---|
-| Now | Sign off this roadmap, or send it back. Merge the three pull requests. |
-| As soon as it is signed off | Start on the GM scanner's layout. |
+| Now | Sign off this roadmap, or send it back. |
+| Piece 1 | Merge the three pull requests, once the agent says so. |
+| As soon as it is signed off | Start on the GM scanner's layout. With it, whether paper documents join the pack. |
 | Piece 4 | ALN's rules, as written the new way. |
 | Piece 5 | How a device is added to a kit. |
 | Piece 6 | Where the pages of a game with no backend are kept. |
 | By piece 8 | Set up green at home. |
 | Piece 10 | The web name. |
-| Piece 11 | The way back for the hardware scanners. |
+| Piece 11 | The way back for the hardware scanners, and the two libraries. |
 | Piece 14 | The list of required hardware. |
 | Piece 15 | Whether and when to cut over. |
 
@@ -304,13 +321,15 @@ Each of these waits for a reason.
   order that began with a thin first version working from end to end.
   That was for an engine built from nothing. Today's engine already
   works from end to end and stays that way.
-- **No choice to make about the config tool.** The choice between
-  reconnecting it and leaving it broken came from building a separate
-  engine.
+- **Today's config tool is kept working.** On 20 November the agent
+  recommended leaving it broken until its new pages exist, because a
+  separate engine meant reconnecting all of it. In place, only the
+  parts a piece touches need changing: its scoring screen in piece 4
+  and its login in piece 5. Signing off agrees to this.
 - **Fifteen pieces, where there were twelve.** The engine's core is
   now four pieces, 3 to 6, so that each can be checked by itself.
 - **The eight items moved into the build on 20 November are all still
-  in it.** They are in pieces 2, 4, 7, 8, 9, 10 and 14.
+  in it.** They are in pieces 2, 4, 7, 8, 9 and 10.
 
 ## How the sizes were reached
 
@@ -322,8 +341,8 @@ is added, tests left out.
 |---|---|---|
 | 1 | the rig's scripts and today's tests | 1,500 |
 | 3 | session store and transactions, 3,200 lines | 2,500 |
-| 4 | rules and pack loading in the backend, 3,600; the GM scanner's rules | 4,500 |
-| 5 | connections, web routes and commands, 4,900; the GM scanner's stores and network code, 6,900 with its rules | 6,000 |
+| 4 | rules and pack loading in the backend, 3,600; the GM scanner's rules; the config tool's scoring screen | 5,000 |
+| 5 | connections, web routes and commands, 4,900; the GM scanner's stores and network code, 6,900 with its rules; the config tool's login | 6,500 |
 | 6 | the same stores | 2,000 |
 | 7 | the GM scanner's game screens, 5,200; scoreboard, 1,900; player scanner page, 1,500 | 8,000 |
 | 8 | the equipment code, 6,900; its panels and controls, 3,200 with those of piece 9 | 5,500 |

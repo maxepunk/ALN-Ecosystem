@@ -31,10 +31,20 @@ before acting.
   today's engine in today's repositories, with no new repository; the
   secrets need no action for now, so do not raise them as urgent; the
   spare Pi is green, and Linux and the repository are not on it yet.
-  The owner asked what sizing the work means. Next: when that is
-  settled, rewrite the roadmap draft short, with the build in today's
-  engine and the second game's verbs as a paper case for the form of a
-  rule. `ROADMAP.md` is still not amended and nothing is being built.
+  The owner then asked for rough sizes ("Include rough sizes"). **The
+  draft to work from is now
+  `docs/plans/architecture-pass/design/2026-12-22-the-roadmap.md`**,
+  about 3,000 words: fifteen pieces that change today's engine in
+  place, each with a size and what it needs from the owner. It
+  replaces the drafts of 2026-11-20, whose sections 6, 8, 9 and 10
+  still hold detail. One independent reader checked it: nine findings,
+  all held, all applied. It is on the owner's page in place of the
+  long one (made by `proposal/build_page.py`). **It waits for the
+  owner's sign-off.** On a sign-off: amend `ROADMAP.md` from it; stop
+  `sync.yml` in ALNScanner from deploying on every merge to main, and
+  check the other public pages, before the owner merges pull request
+  35, ALNScanner 17 and ALN-TokenData 8; open piece 1; start the GM
+  scanner's layout with the owner.
 - **2026-11-20: the owner moved eight items from after
   show-ready into the build.** On reading the third drafts the owner
   asked, word for word: "Let's think about all of the things that are
@@ -127,7 +137,7 @@ before acting.
   the record, built with the GM scanner's redesign (ROADMAP row 8.17).
   Stated to the owner and not objected to: corrections stay visible in
   the record. The owner also confirmed how ALN runs while this work is
-  done and the order of work. The page is version 33 (version id
+  done and the order of work. The page of November was version 33 (version id
   1795192888-3569; source
   `docs/plans/architecture-pass/proposal/index.html`); it is the plan,
   and its last box lists what is decided and what is next. **Two rules

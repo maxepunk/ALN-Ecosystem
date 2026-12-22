@@ -1,23 +1,18 @@
 # The architecture proposal (2026-11-10)
 
-`index.html` is the proposal the owner reads, published in place of the
-old site at https://claude.ai/artifact/RzL2FzCZ4eESSNMYwkkKPL. It is
-the single source: there is no second copy of its text. Each
-change's "Where this is in the code" list holds its evidence.
+`index.html` is the page the owner reads, at
+https://claude.ai/artifact/RzL2FzCZ4eESSNMYwkkKPL. Since 2026-12-22 it
+shows only the short roadmap,
+`../design/2026-12-22-the-roadmap.md`. That file is the source. Change
+it, run
 
-One part of the page is the exception. The section "The two documents
-the design hands over" (since 2026-11-20) shows two Markdown files,
-`../design/2026-11-20-the-roadmap-revised.md` and
-`../design/2026-11-20-each-decision-and-its-test.md`. Those files are
-the source. `build_handover.py` writes them into `index.html` between
-the comments `handover:begin` and `handover:end`. Never edit that part
-of the page by hand: change the Markdown file and run
+    python3 docs/plans/architecture-pass/proposal/build_page.py
 
-    python3 docs/plans/architecture-pass/proposal/build_handover.py
+and publish the page. Never edit `index.html` by hand.
 
-then publish the page. The few paragraphs above the first comment, and
-the box "Where we are" at the end of the page, are written by hand and
-speak to the owner as "you".
+The rest of this file is history. It describes the page of November,
+which held the seven proposed changes. The last copy of that page is
+`index.html` at commit `fd5209b7`.
 
 How it was made, following the skill `improve-codebase-architecture`:
 
