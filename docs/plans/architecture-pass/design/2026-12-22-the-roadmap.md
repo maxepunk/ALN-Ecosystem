@@ -17,13 +17,21 @@ session until one cutover to green, the spare Pi. No date governs it.
 - Today's engine is changed piece by piece, in today's repositories.
   Each piece ends with a whole engine that still plays ALN and passes
   every end-to-end test. Merging to main changes nothing ALN's players
-  or GMs use: blue has its own branch, and the public copies of the GM
-  scanner and the player scanner page stay as they are until the
-  cutover.
+  or GMs use, because blue has its own branch. The public copies of
+  the scanners update as we merge.
 - Before a piece changes code, tests pin down what that code does
   today.
-- Each piece opens with its detailed design, its own tests and a
-  proper size. The owner approves the design before it is built.
+- Each piece opens with its design, following the process in the Matt
+  Pocock skills. The agent looks up the facts and asks the owner the
+  decisions, a few at a time, each with a recommended answer. A
+  question that has to be seen or tried gets a throwaway prototype.
+  New terms go into the glossary, and lasting decisions into decision
+  notes.
+- What was agreed is written up as a spec, with its tests and a proper
+  size, and split into small tickets. The owner approves the design
+  before it is built.
+- Each ticket is built test first and then reviewed. When a piece is
+  finished, the agent looks back at what to do better in the next one.
 - Each piece gives one pull request for each repository it touches.
   The owner merges it.
 - Proposed: today's config tool is kept working as the engine changes.
@@ -52,15 +60,13 @@ time and of equipment at home and at the venue.
 ### 1. Bring main up to date and rebuild the test rig
 
 - **Size.** Medium, mostly tests.
-- **What is done.** First the public pages are stopped from updating
-  themselves on every merge. Then the three pull requests waiting
-  since September are merged. The test rig is rebuilt: one computer running the real
+- **What is done.** The three pull requests waiting since September
+  are merged. The test rig is rebuilt: one computer running the real
   video, music, sound and lights programs, with stand-ins for the
   equipment. The faults recorded on blue become tests. Pictures are
   taken of every screen blue has, to compare against later.
 - **What it gives.** A way to check every later piece.
-- **From the owner.** Merging the three pull requests, once the agent
-  says the public pages are safe.
+- **From the owner.** Merging the three pull requests.
 - **Least certain.** How much of the rig can run in the cloud.
 
 ### 2. Design the GM scanner's layout
@@ -255,8 +261,7 @@ time and of equipment at home and at the venue.
 
 - **Size.** Small in code. The largest for the owner's time.
 - **What is done.** Green passes the hardware checks at home with the
-  finished engine. The scanners are flashed. The public pages are
-  updated. There is one full
+  finished engine. The scanners are flashed. There is one full
   rehearsal at the venue, going back to blue included. The tags are
   rewritten once the owner calls the new engine good.
 - **What it gives.** ALN on the new engine.
@@ -304,7 +309,7 @@ Each of these waits for a reason.
 | When | What |
 |---|---|
 | Now | Sign off this roadmap, or send it back. |
-| Piece 1 | Merge the three pull requests, once the agent says so. |
+| Piece 1 | Merge the three pull requests. |
 | As soon as it is signed off | Start on the GM scanner's layout. With it, whether paper documents join the pack. |
 | Piece 4 | ALN's rules, as written the new way. |
 | Piece 5 | How a device is added to a kit. |

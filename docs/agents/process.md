@@ -14,6 +14,8 @@ occurs.
 | Skill | Trigger and instructions |
 |---|---|
 | `grill-with-docs` | Use for every phase-boundary definition session (ROADMAP §10.3) and every batch of owner questions. It runs the interview and also records new or sharpened terms into `CONTEXT.md` as they settle. Plain `grilling` skips that capture, so do not use it for these. |
+| `to-spec`, then `to-tickets` (added 2026-12-22, owner's ruling) | Use to close the design of every piece of the roadmap (`docs/plans/architecture-pass/design/2026-12-22-the-roadmap.md`), in the same session as the design conversation. The spec carries the tests and the piece's size. The owner approves the spec and the list of tickets before any is built. |
+| `retro` (added 2026-12-22) | Run when a piece is finished, before the next piece's design. |
 | `writing-for-agents` | Apply to every document an agent will consume. This includes workflow subagent prompts, skill files, CLAUDE.md edits, the docs/agents files, and the future open-source documentation. See §3 below for what this means for workflow prompts. |
 | `implement` (with `tdd` inside it and `code-review` at the end) | Use as the frame for every build stage (S-unit). The sequence it enforces: write tests first at the agreed seams, run typechecks and single test files often, run the full suite once at the end, run `code-review`, commit. The heavier mixed-model adversarial review still happens once per slice, at slice close. |
 | `wait-what` | The owner's tool. When invoked, re-explain the current state in plain language, using the CONTEXT.md vocabulary. |
@@ -50,7 +52,9 @@ superpowers arrives through the start-up hook. Three mattpocock skills,
 `grill-with-docs`, `wait-what` and `improve-codebase-architecture`,
 carry `disable-model-invocation: true`: only the owner can start them,
 by slash command, and they never appear in an agent's skill list, so a
-restart does not help. An agent runs `grill-with-docs` as its two
+restart does not help. The same is true of `to-spec`, `to-tickets`,
+`implement` and `retro`: an agent follows each by hand from its
+`SKILL.md` in the plugin cache (checked 2026-12-22). An agent runs `grill-with-docs` as its two
 parts, `grilling` and `domain-modeling` (that is the skill's whole
 body), and follows `improve-codebase-architecture` by hand from its
 `SKILL.md` in the plugin cache. That skill writes its HTML report to

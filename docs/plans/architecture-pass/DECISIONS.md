@@ -1,3 +1,20 @@
+### The public scanner pages keep updating during the build
+
+Made 2026-12-22, in a comment on the roadmap page. The agent had
+planned to stop them updating until the cutover, in case ALN used them
+as a backup. It offered two choices: stop them, or, if ALN does not use
+them, let them update and take the step out. The owner: "Go with 2".
+
+### Each piece is designed by the Matt Pocock skills' process, and the owner approves the design
+
+Made 2026-12-22, in two comments on the roadmap page. The owner: "I
+think you mean owner approves the design", and "also, during our design
+we should try to follow the process suggested by the matt pocock
+skills". The steps, from the skills' own guide (`ask-matt`): design
+conversation with the owner, a prototype where a question has to be
+seen, a spec, tickets, building test first, review, and a look back.
+How we run each step: `docs/agents/process.md`, section 1.
+
 # What the owner has decided
 
 This is the architecture pass's decision record, written 2026-11-01. It

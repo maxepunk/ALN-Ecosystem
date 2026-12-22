@@ -40,11 +40,17 @@ before acting.
   still hold detail. One independent reader checked it: nine findings,
   all held, all applied. It is on the owner's page in place of the
   long one (made by `proposal/build_page.py`). **It waits for the
-  owner's sign-off.** On a sign-off: amend `ROADMAP.md` from it; stop
-  `sync.yml` in ALNScanner from deploying on every merge to main, and
-  check the other public pages, before the owner merges pull request
-  35, ALNScanner 17 and ALN-TokenData 8; open piece 1; start the GM
+  owner's sign-off.** On a sign-off: amend `ROADMAP.md` from it; the
+  owner merges ALN-TokenData 8, ALNScanner 17, then pull request 35
+  (all three are drafts, so they must first be marked ready); open piece 1; start the GM
   scanner's layout with the owner.
+  The owner's comments on the page, 2026-12-22: they approve each
+  piece's design, not only its size; and design follows the Matt Pocock
+  skills' process (both in `DECISIONS.md`, applied to the roadmap and
+  to `docs/agents/process.md`). And the public GM scanner page
+  keeps updating on every merge to main; the owner does not need it
+  held still for ALN. The rule about the player scanner's "Sync &
+  Deploy" workflow is separate and still stands.
 - **2026-11-20: the owner moved eight items from after
   show-ready into the build.** On reading the third drafts the owner
   asked, word for word: "Let's think about all of the things that are
