@@ -25,7 +25,14 @@ before acting.
   `docs/plans/architecture-pass/DECISIONS.md`. Working log
   (git-ignored):
   `.superpowers/sdd/2026-10-30-architecture-pass/progress.md`.
-- **Latest, 2026-11-20: the owner moved eight items from after
+- **Newest, 2026-12-22: a fresh review, asked for by the owner.** Read
+  `docs/plans/architecture-pass/2026-12-22-fresh-review.md` before the
+  fourth drafts. It finds the agent's reason for building beside
+  today's engine wrong, two statements in the drafts false (the second
+  game's design; the secrets), and several asks premature. The owner
+  has not answered it. Do not start building or amend `ROADMAP.md`
+  before that.
+- **2026-11-20: the owner moved eight items from after
   show-ready into the build.** On reading the third drafts the owner
   asked, word for word: "Let's think about all of the things that are
   currently being put off until after show-ready in our roadmap. We
