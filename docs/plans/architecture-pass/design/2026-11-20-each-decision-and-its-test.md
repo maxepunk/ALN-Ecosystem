@@ -3,8 +3,10 @@
 > **Read with `2026-12-22-the-roadmap.md`.** The last column names the
 > pieces of the draft it replaced. "The first version" is now pieces 3
 > to 6: each takes its own rows when it opens. "A whole game session"
-> is pieces 5 to 7. Test 5.21 passes from piece 4 on, because today's
-> config tool is kept working. Any sentence here that says the second
+> is pieces 5 to 7. Of test 5.21, the change of a value
+> passes from piece 4 on, because today's config tool is kept working;
+> the part about the backend's files and its secret waits for the
+> tool's new pages. Any sentence here that says the second
 > game is not designed is out of date.
 
 Status: draft for the owner. It is the first of the five documents the
