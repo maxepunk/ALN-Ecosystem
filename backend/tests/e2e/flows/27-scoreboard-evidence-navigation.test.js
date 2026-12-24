@@ -402,10 +402,10 @@ test.describe('Scoreboard Evidence Navigation (GM-driven)', () => {
       // Post-manual: manualPauseTimer MUST be active
       expect(await scoreboard.isManualPauseActive()).toBe(true);
 
-      // Observe for 15s — longer than the 12-18s auto-cycle interval.
+      // Observe for 22s — longer than the 20s auto-cycle interval.
       // Page index must NOT change.
       // eslint-disable-next-line no-restricted-properties -- time-SEMANTIC wait: negative temporal assertion — auto-cycle must stay suspended for >1 interval
-      await sbPage.waitForTimeout(15000);
+      await sbPage.waitForTimeout(22000);
       expect(await scoreboard.getCurrentPageIndex()).toBe(1);
       expect(await scoreboard.isManualPauseActive()).toBe(true);
     } finally {

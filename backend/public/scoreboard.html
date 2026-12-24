@@ -42,6 +42,7 @@
             --ticker-height: 120px;
             --content-padding: 2rem;
             --card-gap: 1.5rem;
+            --evidence-text-size: 20px;   /* Summary text on a 1080p display */
 
             /* Animation Timings */
             --load-vignette: 0ms;
@@ -380,7 +381,7 @@
 
         .character-group__entry {
             font-family: var(--font-body);
-            font-size: clamp(0.85rem, 1.5vw, 1.05rem);
+            font-size: clamp(0.85rem, 1.5vw, var(--evidence-text-size));
             color: var(--ink-black);
             line-height: 1.5;
             margin-bottom: 0.6rem;
@@ -437,7 +438,15 @@
             100% { opacity: 1; transform: translateY(0) rotate(0deg); }
         }
 
-        /* Page transition */
+        /* Page leaving the screen during a timed scroll (see scrollToPage) */
+        .evidence-page--outgoing {
+            position: absolute;
+            top: var(--content-padding);
+            left: var(--content-padding);
+            right: var(--content-padding);
+        }
+
+        /* Quick page cut (new evidence, GM navigation) */
         .evidence-page--transitioning {
             animation: pageCut 400ms ease;
         }
@@ -774,6 +783,11 @@
             apiUrl: window.location.origin,
             reconnectDelay: 2000,
             tokenRefreshInterval: 23 * 60 * 60 * 1000,
+            // Evidence page timing. Text size is --evidence-text-size in :root.
+            // Time for a full loop = page count x pageCycleMs; larger text means
+            // more pages, so raise one with an eye on the other.
+            pageCycleMs: 20000,               // Per page, scroll included
+            pageScrollMs: 4000,               // Slow scroll between timed pages
         };
 
         // ============================================
@@ -790,6 +804,7 @@
             pages: [],                        // Array of arrays of owner names per page
             currentPage: 0,                   // Current page index
             pageCycleTimer: null,             // setInterval ID for page cycling
+            pageScroll: null,                 // {outgoing, animation, timer} while a timed scroll runs
             manualPauseTimer: null,           // setTimeout ID: pauses auto-cycle after GM manual nav
             displayMode: 'SCOREBOARD',
             kioskMode: false,
@@ -833,9 +848,19 @@
                 .replace(/'/g, "&#039;");
         }
 
+        /**
+         * Random card tilt in degrees. A tilted card's edges swing further the
+         * wider the card is, so the limit is on edge travel, not angle: two
+         * neighbours tilting towards each other (2 x 9px) stay inside the 24px
+         * --card-gap and can never cover each other's text.
+         */
         function getRandomRotation() {
-            const rotations = [-1.5, -1, -0.5, 0.5, 1, 1.5];
-            return rotations[Math.floor(Math.random() * rotations.length)];
+            const maxEdgeTravel = 9;
+            const halfWidth = elements.evidencePage.clientWidth / 2;
+            const maxDegrees = halfWidth > maxEdgeTravel
+                ? Math.min(1.5, Math.asin(maxEdgeTravel / halfWidth) * 180 / Math.PI)
+                : 0;
+            return (Math.random() * 2 - 1) * maxDegrees;
         }
 
         // ============================================
@@ -998,6 +1023,7 @@
                 .sort((a, b) => (b[1].lastExposed || 0) - (a[1].lastExposed || 0));
 
             if (sortedOwners.length === 0) {
+                cancelPageScroll();
                 elements.evidencePage.innerHTML = '<div class="evidence-empty">Awaiting evidence...</div>';
                 elements.pageDots.innerHTML = '';
                 stopPageCycling();
@@ -1018,31 +1044,45 @@
             startPageCycling();
         }
 
+        /**
+         * Real rendered height of each character's card, in px. Laid out in a
+         * hidden copy of the evidence page that is removed again before the
+         * browser paints.
+         */
+        function measureGroupHeights(owners) {
+            const probe = document.createElement('div');
+            probe.className = 'evidence-page';
+            probe.style.cssText = `position: absolute; visibility: hidden; width: ${elements.evidencePage.clientWidth}px`;
+            probe.innerHTML = buildGroupsHtml(owners);
+            elements.evidenceContent.appendChild(probe);
+            const heights = [...probe.children].map(card => card.offsetHeight);
+            const gap = parseFloat(getComputedStyle(probe.firstElementChild).marginBottom);
+            probe.remove();
+            return { heights, gap };
+        }
+
         function calculatePages(sortedOwners) {
-            // Estimate available height
-            const headerHeight = 80;   // var(--header-height)
-            const tickerHeight = 120;  // var(--ticker-height)
-            const padding = 64;        // 2rem * 2
-            const availableHeight = window.innerHeight - headerHeight - tickerHeight - padding;
+            const owners = sortedOwners.map(([owner]) => owner);
+            const { heights, gap } = measureGroupHeights(owners);
+            const area = getComputedStyle(elements.evidenceContent);
+            const availableHeight = elements.evidenceContent.clientHeight
+                - parseFloat(area.paddingTop) - parseFloat(area.paddingBottom);
 
             const pages = [];
             let currentPageOwners = [];
-            let currentHeight = 0;
+            let usedHeight = 0;
 
-            for (const [owner, group] of sortedOwners) {
-                // Estimate group height: header (~50px) + entries (~40px each) + margins (~30px)
-                const groupHeight = 50 + (group.entries.length * 40) + 30;
-
-                if (currentHeight + groupHeight > availableHeight && currentPageOwners.length > 0) {
-                    // Start new page
+            owners.forEach((owner, i) => {
+                const needed = currentPageOwners.length > 0 ? gap + heights[i] : heights[i];
+                if (currentPageOwners.length > 0 && usedHeight + needed > availableHeight) {
                     pages.push(currentPageOwners);
-                    currentPageOwners = [];
-                    currentHeight = 0;
+                    currentPageOwners = [owner];
+                    usedHeight = heights[i];
+                } else {
+                    currentPageOwners.push(owner);
+                    usedHeight += needed;
                 }
-
-                currentPageOwners.push(owner);
-                currentHeight += groupHeight;
-            }
+            });
 
             if (currentPageOwners.length > 0) {
                 pages.push(currentPageOwners);
@@ -1051,11 +1091,8 @@
             return pages;
         }
 
-        function renderPage(pageIndex) {
-            if (!state.pages[pageIndex]) return;
-
-            const owners = state.pages[pageIndex];
-            const html = owners.map(owner => {
+        function buildGroupsHtml(owners) {
+            return owners.map(owner => {
                 const group = state.evidenceByOwner.get(owner);
                 if (!group) return '';
 
@@ -1089,8 +1126,12 @@
                     ${entriesHtml}
                 </div>`;
             }).join('');
+        }
 
-            elements.evidencePage.innerHTML = html;
+        function renderPage(pageIndex) {
+            if (!state.pages[pageIndex]) return;
+            cancelPageScroll();
+            elements.evidencePage.innerHTML = buildGroupsHtml(state.pages[pageIndex]);
         }
 
         function renderPageDots() {
@@ -1168,13 +1209,9 @@
             // while the GM is reading a specific page.
             if (state.manualPauseTimer) return;
 
-            // Adaptive interval: 2-3 pages = 18s, 4+ = 12s
-            const interval = state.pages.length <= 3 ? 18000 : 12000;
-
             state.pageCycleTimer = setInterval(() => {
-                const nextPage = (state.currentPage + 1) % state.pages.length;
-                transitionToPage(nextPage);
-            }, interval);
+                scrollToPage((state.currentPage + 1) % state.pages.length);
+            }, CONFIG.pageCycleMs);
         }
 
         function stopPageCycling() {
@@ -1192,7 +1229,51 @@
         }
 
         /**
-         * Transition to the given evidence page with a fade animation.
+         * Timed page change: the current page scrolls slowly up and off while
+         * the next one follows it. The bottom of a page leaves last, so someone
+         * mid-sentence can finish. Used only by the auto-cycle; new evidence and
+         * GM navigation use the quick cut in transitionToPage().
+         */
+        function scrollToPage(pageIndex) {
+            // Copy the page as shown (same tilts) so it can leave on its own.
+            const outgoing = elements.evidencePage.cloneNode(true);
+            outgoing.removeAttribute('id');
+            outgoing.classList.add('evidence-page--outgoing');
+
+            state.currentPage = pageIndex;
+            renderPage(pageIndex);
+            renderPageDots();
+            elements.evidenceContent.insertBefore(outgoing, elements.evidencePage);
+
+            const distance = elements.evidenceContent.clientHeight;
+            // Near-constant speed with soft ends, so moving text stays readable.
+            const timing = { duration: CONFIG.pageScrollMs, easing: 'cubic-bezier(0.25, 0.1, 0.75, 0.9)', fill: 'forwards' };
+            outgoing.animate(
+                [{ transform: 'translateY(0)' }, { transform: `translateY(-${distance}px)` }], timing);
+            const animation = elements.evidencePage.animate(
+                [{ transform: `translateY(${distance}px)` }, { transform: 'translateY(0)' }], timing);
+
+            // A timer, not animation.finished: animation events stall while the
+            // kiosk window is minimized behind a video.
+            state.pageScroll = {
+                outgoing,
+                animation,
+                timer: setTimeout(cancelPageScroll, CONFIG.pageScrollMs),
+            };
+        }
+
+        /** End a timed scroll now, leaving the incoming page at rest. */
+        function cancelPageScroll() {
+            if (!state.pageScroll) return;
+            const { outgoing, animation, timer } = state.pageScroll;
+            state.pageScroll = null;
+            clearTimeout(timer);
+            animation.cancel();
+            outgoing.remove();
+        }
+
+        /**
+         * Transition to the given evidence page with a quick fade cut.
          *
          * @param {number} pageIndex
          * @param {Object} [opts]
@@ -1234,19 +1315,13 @@
             }
         }
 
-        // Recalculate pages on resize
-        window.addEventListener('resize', () => {
-            const sortedOwners = [...state.evidenceByOwner.entries()]
-                .sort((a, b) => (b[1].lastExposed || 0) - (a[1].lastExposed || 0));
-            if (sortedOwners.length > 0) {
-                state.pages = calculatePages(sortedOwners);
-                if (state.currentPage >= state.pages.length) {
-                    state.currentPage = 0;
-                }
-                renderPage(state.currentPage);
-                renderPageDots();
-            }
-        });
+        // Card heights depend on the window size and on the web fonts, which can
+        // arrive after evidence is already showing.
+        function repaginate() {
+            if (state.evidenceByOwner.size > 0) renderEvidence();
+        }
+        window.addEventListener('resize', repaginate);
+        document.fonts.addEventListener('loadingdone', repaginate);
 
         // ============================================
         // SCORE TICKER RENDERING (Task 12)

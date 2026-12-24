@@ -262,10 +262,12 @@ GM Scanner VideoRenderer also shows "Playing" based on queue item state, not VLC
 The scoreboard (`public/scoreboard.html`) displays differently based on game mode:
 
 **Detective Mode - "Classified Evidence Terminal":**
-- Dynamic evidence grid with responsive slot calculation
-- Cycling evidence cards showing ALL discoveries
-- Adaptive cycling intervals: 18s (few), 15s (moderate), 12s (many)
-- Hero evidence card highlighting latest discovery
+- One card per character (token `owner`), most recently exposed first; a card lists that character's exposed summaries
+- Pages are filled from REAL card heights (`measureGroupHeights()`), recalculated on resize and when web fonts load. Never estimate heights: an estimate is what let the ticker cut summaries off
+- Card tilt is limited by edge travel, not angle, so neighbours cannot cover each other at any screen width
+- Every page gets `CONFIG.pageCycleMs` (20s), which includes a `CONFIG.pageScrollMs` (4s) scroll to the next page. Text size is `--evidence-text-size` in `:root`. Full loop = page count × 20s, and larger text means more pages: keep a full board's loop under ~3.5 min (the typical quiet gap between exposure batches)
+- New evidence cuts straight to page 1 and restarts the 20s; GM navigation also cuts, and pauses cycling for 60s (new evidence still breaks that pause)
+- Tests: `flows/28-scoreboard-evidence-layout.test.js` (real page, stubbed network, no orchestrator needed)
 
 **Black Market Mode:**
 - Team rankings by score
