@@ -28,13 +28,13 @@
 
 const { spawn } = require('child_process');
 const path = require('path');
-const fs = require('fs').promises;
 const fsSync = require('fs');
 const os = require('os');
 const net = require('net');
 const axios = require('axios');
 const https = require('https');
 const logger = require('../../../src/utils/logger');
+const { TEST_SLOT_DIR, TEST_DATA_DIR, clearTestDataDir } = require('./test-data-dir');
 
 /**
  * Find an available port for the test server
@@ -94,13 +94,9 @@ let cleanupRegistered = false;
 // Keying on process.pid is NOT enough: Playwright starts a brand new worker
 // process for every retry, so a retry would get a fresh directory and could
 // never reap the VLC the failed attempt orphaned, which flows/00-smoke-test
-// then reports as a stray. TEST_PARALLEL_INDEX is stable across retries within
-// a slot and distinct between slots, so it isolates parallel workers while
-// keeping retries connected. (`||`, not `??`: slot "0" is a non-empty string
-// and stays, while an empty value correctly falls back.) Outside Playwright —
-// a direct `node` require of this module — the pid keeps it unique.
-const PID_FILE_SLOT = process.env.TEST_PARALLEL_INDEX || String(process.pid);
-const PID_FILE_DIR = path.join(os.tmpdir(), `aln-e2e-${PID_FILE_SLOT}`);
+// then reports as a stray. TEST_SLOT_DIR (test-data-dir.js) is keyed per slot,
+// and also holds the slot's private saved-game folder, TEST_DATA_DIR.
+const PID_FILE_DIR = TEST_SLOT_DIR;
 let pidFileDir = null;
 let pidFileExitHookRegistered = false;
 
@@ -266,6 +262,9 @@ async function startOrchestrator(options = {}) {
     // Keep this orchestrator's ProcessMonitor pidfiles out of /tmp — see the
     // pidFileDir declaration above.
     ALN_PIDFILE_DIR: pidFileDir,
+    // Never the checkout's backend/data, which .env points at and which holds
+    // real saved games on the show Pi.
+    DATA_DIR: TEST_DATA_DIR,
     PORT: String(port),
     ENABLE_HTTPS: String(enableHttps),
     STORAGE_TYPE: storageType,  // Use parameter instead of TEST_ENV default
@@ -478,10 +477,9 @@ function getOrchestratorUrl() {
 }
 
 /**
- * Clear session data between tests
- *
- * Removes persisted session files to ensure clean test state
- * Uses node-persist API to properly clear storage (handles MD5 hashing)
+ * Give the next test server a blank start by deleting the games this test slot
+ * saved. Only matters for `storageType: 'file'`; memory-backed servers start
+ * blank on every spawn.
  *
  * @returns {Promise<void>}
  *
@@ -491,53 +489,7 @@ function getOrchestratorUrl() {
  * });
  */
 async function clearSessionData() {
-  // CRITICAL: Handle both file storage AND memory storage
-  // Tests use STORAGE_TYPE=memory, but this function only clears files
-  // Result: In-memory state (current session, scores, etc) persists across tests
-
-  if (process.env.STORAGE_TYPE === 'memory') {
-    // Clear in-memory storage via persistenceService
-    try {
-      const persistenceService = require('../../../src/services/persistenceService');
-      await persistenceService.resetMemoryStorage();
-      logger.debug('Memory storage cleared for testing');
-    } catch (error) {
-      logger.warn('Failed to clear memory storage', { error: error.message });
-    }
-  } else {
-    // Clear file storage (original logic)
-    const dataDir = path.join(__dirname, '../../../data');
-
-    try {
-      await fs.access(dataDir);
-
-      // Direct file deletion to avoid race conditions with parallel workers
-      // When workers run in parallel, node-persist's async API can conflict:
-      // - Worker 1 stops orchestrator → writes session asynchronously
-      // - Worker 2 clears data → may run before Worker 1's write completes
-      // - Result: Worker 2 restores stale session from Worker 1
-      //
-      // Direct file deletion eliminates the async timing dependency.
-      // Subdirectories (e.g., aln-mpd-playlists/ owned by MPD) are left
-      // alone — only files in the data dir are clearable session state.
-      const entries = await fs.readdir(dataDir, { withFileTypes: true });
-      await Promise.all(
-        entries
-          .filter(entry => entry.isFile())
-          .map(entry => fs.unlink(path.join(dataDir, entry.name)).catch(err => {
-            // Ignore file not found (may have been deleted by another worker)
-            if (err.code !== 'ENOENT') throw err;
-          }))
-      );
-
-      logger.debug('Session data cleared via direct file deletion');
-    } catch (error) {
-      if (error.code !== 'ENOENT') {
-        logger.warn('Failed to clear session data', { error: error.message });
-      }
-      // Directory doesn't exist - nothing to clear
-    }
-  }
+  await clearTestDataDir();
 }
 
 /**

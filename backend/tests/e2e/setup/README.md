@@ -88,7 +88,7 @@ const response = await fetch(`${url}/health`);
 
 #### `clearSessionData()`
 
-Clear session data between tests.
+Delete the games this test slot saved, so the next server starts blank. Only touches the slot's private temp folder (`test-data-dir.js`); it throws rather than delete anywhere else, including `backend/data`.
 
 **Returns:** `Promise<void>`
 
